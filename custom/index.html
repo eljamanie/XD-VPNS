@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XD.VPNS Manager</title>
+  <script src="/panel/assets/js/particles.min.js"></script>
+  <script src="/panel/assets/js/sweetalert2.min.js"></script>
+  <link rel="stylesheet" href="/panel/assets/css/sweetalert2.min.css">
+  <style>
+    @font-face { font-family: "Inter"; src: url("/panel/assets/fonts/Inter-Regular.woff2") format("woff2"); font-weight: 400; }
+    @font-face { font-family: "Inter"; src: url("/panel/assets/fonts/Inter-Medium.woff2") format("woff2"); font-weight: 500; }
+    @font-face { font-family: "Inter"; src: url("/panel/assets/fonts/Inter-SemiBold.woff2") format("woff2"); font-weight: 600; }
+    @font-face { font-family: "Inter"; src: url("/panel/assets/fonts/Inter-Bold.woff2") format("woff2"); font-weight: 700; }
+    :root {color-scheme: dark; --bg: #050816; --card: rgba(17, 25, 40, 0.65); --border: rgba(255, 255, 255, 0.08); --primary: #3b82f6; --primary-hover: #2563eb; --success: #10b981; --danger: #ef4444; --warning: #f59e0b; --text: #ffffff; --muted: #94a3b8; --sidebar-width: 260px;}
+    * {margin: 0; padding: 0; box-sizing: border-box; font-family: "Inter", sans-serif;}
+    body {background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden;}
+    #particles-js {position: fixed; width: 100%; height: 100%; top: 0; left: 0; z-index: 1;}
+    .screen {position: relative; z-index: 2; width: 100%; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px;}
+    .glass {backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); background: var(--card); border: 1px solid var(--border); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.37);}
+    .connect-card {width: 100%; max-width: 420px; padding: 40px 30px; border-radius: 24px; text-align: center;}
+    .logo {font-size: 34px; font-weight: 700; margin-bottom: 8px; background: linear-gradient(135deg, #fff, var(--primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;}
+    .subtitle {color: var(--muted); margin-bottom: 30px; font-size: 14px;}
+    .input {width: 100%; height: 52px; border: 1px solid transparent; outline: none; border-radius: 12px; padding: 0 18px; background: rgba(255, 255, 255, 0.05); color: white; font-size: 15px; margin-bottom: 15px; transition: all 0.3s ease;}
+    .input:focus {border-color: var(--primary); background: rgba(255, 255, 255, 0.08); box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);}
+    .input::placeholder {color: #64748b;}
+    .btn {width: 100%; height: 52px; border: none; border-radius: 12px; background: linear-gradient(135deg, var(--primary-hover), var(--primary)); color: white; font-weight: 600; font-size: 15px; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);}
+    .btn:hover {transform: translateY(-2px); box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);}
+    .btn:disabled {opacity: 0.5; cursor: not-allowed; transform: none;}
+    .dashboard {display: none; position: relative; z-index: 2; min-height: 100vh;}
+    .sidebar {width: var(--sidebar-width); background: rgba(10, 15, 30, 0.95); backdrop-filter: blur(20px); border-right: 1px solid var(--border); position: fixed; left: 0; top: 0; bottom: 0; padding: 30px 20px; z-index: 10; transition: transform 0.3s ease; overflow-y: auto;}
+    .sidebar-title {font-size: 24px; font-weight: 700; margin-bottom: 40px; display: flex; align-items: center; justify-content: space-between;}
+    .nav-item {padding: 14px 18px; border-radius: 12px; cursor: pointer; margin-bottom: 8px; color: var(--muted); font-weight: 500; transition: all 0.3s ease;}
+    .nav-item:hover, .nav-item.active-nav {background: rgba(255, 255, 255, 0.05); color: #fff;}
+    .nav-item.active-nav {border-left: 4px solid var(--primary); background: rgba(59, 130, 246, 0.1);}
+    .nav-item.disconnect {margin-top: 40px; color: var(--danger);}
+    .nav-item.disconnect:hover {background: rgba(239, 68, 68, 0.1);}
+    .main {margin-left: var(--sidebar-width); padding: 40px; transition: all 0.3s ease;}
+    .header {display: flex; justify-content: space-between; align-items: center; margin-bottom: 35px; gap: 15px;}
+    .mobile-toggle {display: none; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); color: white; padding: 10px 15px; border-radius: 10px; cursor: pointer;}
+    .page-title {font-size: 28px; font-weight: 700;}
+    .connection-status {padding: 10px 16px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); color: var(--success); font-size: 14px;}
+    .view-section {display: none;}
+    .view-section.active-view {display: block;}
+    .cards {display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 25px; margin-bottom: 25px;}
+    .card {padding: 25px; border-radius: 20px; position: relative; overflow: hidden;}
+    .card::before {content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;}
+    .card-total::before {background: var(--primary);}
+    .card-online::before {background: var(--success);}
+    .card-blocked::before {background: var(--danger);}
+    .card-usage::before {background: var(--warning);}
+    .card-cpu::before {background: #06b6d4;}
+    .card-mem::before {background: #a855f7;}
+    .card-disk::before {background: #f97316;}
+    .card-up::before {background: #84cc16;}
+    .card-label {color: var(--muted); margin-bottom: 12px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px;}
+    .card-value {font-size: 32px; font-weight: 700;}
+    .card-breakdown {margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center;}
+    .card-breakdown .vpn-tag {color: #60a5fa; font-weight: 600;}
+    .card-breakdown .xray-tag {color: #c084fc; font-weight: 600;}
+    .badge {padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;}
+    .badge-active {background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.25);}
+    .badge-blocked {background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.25);}
+    .badge-expired {background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.25);}
+    .badge-auto {background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.25);}
+    .badge-proto {background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.25); padding: 4px 8px; font-size: 11px;}
+    .badge-online {background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.25);}
+    .badge-offline {background: rgba(148, 163, 184, 0.1); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.15);}
+    .badge-service {padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; display: inline-block;}
+    .badge-service-vpn {background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.25);}
+    .badge-service-xray {background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.25);}
+    .panel-card {border-radius: 20px; overflow: hidden; background: rgba(17, 25, 40, 0.4); padding: 25px; margin-bottom: 25px;}
+    .section-label {font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 0 0 15px 5px; display: flex; align-items: center; gap: 10px;}
+    .section-label::after {content: ''; flex: 1; height: 1px; background: var(--border);}
+    .vnstat-item {background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border); border-radius: 14px; padding: 16px; position: relative; overflow: hidden;}
+    .vnstat-item::before {content: ''; position: absolute; top: 0; left: 0; width: 3px; height: 100%;}
+    .vnstat-today::before {background: var(--success);}
+    .vnstat-month::before {background: var(--warning);}
+    .vnstat-year::before {background: var(--primary);}
+    .vnstat-total::before {background: #a855f7;}
+    .vnstat-item-label {font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;}
+    .vnstat-item-value {font-size: 22px; font-weight: 700; margin-bottom: 6px;}
+    .vnstat-item-detail {font-size: 11px; color: var(--muted); display: flex; gap: 14px; font-weight: 500;}
+    .vnstat-item-detail .up {color: #3b82f6; font-weight: bold;}
+    .vnstat-item-detail .down {color: #10b981; font-weight: bold;}
+    .vnstat-updated {text-align: right; font-size: 11px; color: var(--muted); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);}
+    .table-header {display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 20px;}
+    .search {width: 100%; max-width: 280px; height: 45px; padding: 0 15px; border: 1px solid transparent; outline: none; border-radius: 12px; background: rgba(255, 255, 255, 0.05); color: white;}
+    .search:focus {border-color: var(--primary);}
+    .custom-dropdown {position: relative; display: inline-block; width: 170px;}
+    .custom-dropdown-trigger {width: 100%; height: 45px; padding: 0 40px 0 15px; border: 1px solid var(--border); border-radius: 12px; background: rgba(255, 255, 255, 0.05); color: white; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; transition: all 0.3s ease; position: relative;}
+    .custom-dropdown-trigger:hover {border-color: rgba(59, 130, 246, 0.4);}
+    .custom-dropdown-trigger.open {border-color: var(--primary); box-shadow: 0 0 15px rgba(59, 130, 246, 0.2);}
+    .custom-dropdown-arrow {position: absolute; right: 16px; top: 50%; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 5px solid var(--muted); transform: translateY(-50%); transition: transform 0.2s, border-top-color 0.2s;}
+    .custom-dropdown-trigger.open .custom-dropdown-arrow {transform: translateY(-50%) rotate(180deg); border-top-color: var(--primary);}
+    .custom-dropdown-panel {display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 6px; z-index: 50; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);}
+    .custom-dropdown-panel.open {display: block;}
+    .custom-dropdown-option {padding: 10px 14px; border-radius: 8px; cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 500; transition: all 0.2s;}
+    .custom-dropdown-option:hover {background: rgba(255, 255, 255, 0.05); color: #fff;}
+    .custom-dropdown-option.active {background: rgba(59, 130, 246, 0.15); color: #60a5fa;}
+    button.custom-dropdown-option {width: 100%; border: 0; background: transparent; text-align: left;}
+    .custom-dropdown-trigger:focus-visible, .custom-dropdown-option:focus-visible {outline: 2px solid var(--primary); outline-offset: 2px;}
+    .setup-server-dropdown {width: 100%; margin-bottom: 15px;}
+    .setup-server-dropdown .custom-dropdown-trigger {height: 52px; font-size: 15px;}
+    .table-responsive {width: 100%; overflow-x: auto;}
+    table {width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap;}
+    th {padding: 18px 25px; color: var(--muted); font-weight: 600; font-size: 14px; background: rgba(0, 0, 0, 0.2);}
+    td {padding: 18px 25px; border-top: 1px solid var(--border); font-size: 15px; vertical-align: middle;}
+    .action {padding: 8px 16px; background: #1e293b; border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 10px; color: white; cursor: pointer; font-weight: 500; transition: all 0.2s; font-size: 13px;}
+    .action:hover {background: var(--primary); transform: translateY(-1px);}
+    .btn-sm {padding: 10px 16px; border: none; border-radius: 8px; color: white; font-weight: 600; cursor: pointer; font-size: 13px; transition: opacity 0.2s;}
+    .btn-sm:hover {opacity: 0.9;}
+    .btn-primary {background: var(--primary);}
+    .btn-danger {background: var(--danger);}
+    .btn-warning {background: var(--warning); color: #000;}
+    .btn-success {background: var(--success);}
+    .btn-secondary {background: #475569;}
+    .form-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 20px;}
+    .form-group {display: flex; flex-direction: column; gap: 8px;}
+    .form-group label {color: var(--muted); font-size: 14px;}
+    .form-check-group {display: flex; gap: 10px; margin-bottom: 5px; flex-wrap: wrap;}
+    .form-check {flex: 1; display: flex; justify-content: center; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.05); padding: 12px 10px; border-radius: 8px; border: 1px solid var(--border); color: #e2e8f0; font-size: 13px; cursor: pointer; transition: all 0.2s;}
+    .form-check:hover {background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2);}
+    .form-check input {cursor: pointer; width: 16px; height: 16px; margin: 0; accent-color: var(--primary);}
+    .service-selector {display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;}
+    .service-card {position: relative; padding: 20px 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.03); border: 2px solid var(--border); cursor: pointer; transition: all 0.3s ease; text-align: center; display: block;}
+    .service-card:hover {border-color: rgba(59, 130, 246, 0.4); background: rgba(255, 255, 255, 0.05);}
+    .service-card.active {border-color: var(--primary); background: rgba(59, 130, 246, 0.1); box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);}
+    .service-card input[type="radio"] {position: absolute; opacity: 0; pointer-events: none;}
+    .service-card-title {font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 4px;}
+    .service-card-desc {font-size: 12px; color: var(--muted);}
+    .modal-overlay {display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.7); z-index: 100; justify-content: center; align-items: center; padding: 20px;}
+    .modal-content {width: 100%; max-width: 650px; border-radius: 24px; padding: 30px; position: relative; max-height: 90vh; overflow-y: auto;}
+    .modal-close {position: absolute; top: 20px; right: 25px; background: none; border: none; color: var(--muted); font-size: 24px; cursor: pointer;}
+    .detail-grid {display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 20px 0;}
+    .detail-item {background: rgba(255, 255, 255, 0.02); padding: 12px 15px; border-radius: 10px; border: 1px solid var(--border);}
+    .detail-label {font-size: 12px; color: var(--muted); margin-bottom: 4px;}
+    .detail-value {font-size: 15px; font-weight: 600; word-break: break-all;}
+    .modal-actions {display: flex; flex-wrap: wrap; gap: 10px; margin-top: 25px; padding-top: 20px; border-top: 1px solid var(--border);}
+    .ip-list {font-family: "Courier New", monospace; font-size: 13px; color: #60a5fa; max-height: 120px; overflow-y: auto; margin: 0; padding-left: 0; list-style: none;}
+    .ip-list li {padding: 2px 0;}
+    .swal-custom-popup {background: #0f172a !important; border: 1px solid var(--border) !important; border-radius: 24px !important; color: #fff !important; padding: 30px !important;}
+    .swal-form-container {display: flex; flex-direction: column; gap: 16px; margin-top: 15px; margin-bottom: 5px;}
+    .swal-form-group {display: flex; flex-direction: column; gap: 8px; text-align: left;}
+    .swal-form-group label {color: var(--muted); font-size: 13px; font-weight: 500;}
+    .swal-custom-input {width: 100% !important; height: 48px !important; box-sizing: border-box !important; border: 1px solid var(--border) !important; border-radius: 12px !important; background: rgba(255, 255, 255, 0.04) !important; color: white !important; font-size: 14px !important; padding: 0 16px !important; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important; outline: none !important; margin: 0 !important;}
+    .swal-custom-input:focus {border-color: var(--primary) !important; background: rgba(255, 255, 255, 0.08) !important; box-shadow: 0 0 15px rgba(59, 130, 246, 0.3) !important;}
+    .swal-custom-input::placeholder {color: #475569 !important;}
+    .file-upload-area {display: flex; align-items: center; justify-content: center; padding: 20px; border: 2px dashed rgba(255, 255, 255, 0.2); border-radius: 12px; background: rgba(255, 255, 255, 0.03); cursor: pointer; transition: all 0.3s ease; color: var(--muted); font-size: 14px; margin-top: 5px;}
+    .file-upload-area:hover {border-color: var(--primary); background: rgba(59, 130, 246, 0.05); color: #fff;}
+    .file-upload-area.has-file {border-style: solid; border-color: var(--success); color: var(--success);}
+    .stat-row {display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border);}
+    .stat-row:last-child {border-bottom: none;}
+    .stat-row-label {color: var(--muted); font-size: 14px;}
+    .stat-row-value {color: #e2e8f0; font-weight: 600; font-size: 14px;}
+    .progress-bar {width: 100%; height: 8px; background: rgba(255, 255, 255, 0.05); border-radius: 4px; overflow: hidden; margin-top: 10px;}
+    .progress-fill {height: 100%; border-radius: 4px; transition: width 0.4s ease, background 0.4s ease;}
+    .progress-fill.green {background: linear-gradient(90deg, #10b981, #34d399);}
+    .progress-fill.yellow {background: linear-gradient(90deg, #f59e0b, #fbbf24);}
+    .progress-fill.red {background: linear-gradient(90deg, #ef4444, #f87171);}
+    .sys-info-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;}
+    .sys-info-item {background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;}
+    .sys-info-label {font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;}
+    .sys-info-value {font-size: 15px; font-weight: 600; color: #e2e8f0; word-break: break-all;}
+    .terminal-card {background: #05080f; border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 12px; padding: 16px; margin-top: 15px; overflow: hidden;}
+    .terminal-header {display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.05);}
+    .terminal-dot {width: 10px; height: 10px; border-radius: 50%;}
+    .terminal-dot.red {background: #ef4444;}
+    .terminal-dot.yellow {background: #f59e0b;}
+    .terminal-dot.green {background: #10b981;}
+    .terminal-title {color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.5px; margin-left: auto;}
+    .terminal-output {font-family: "Courier New", monospace; font-size: 12px; line-height: 1.6; color: #94e2b6; background: transparent; max-height: 420px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; margin: 0;}
+    .terminal-output::-webkit-scrollbar {width: 6px;}
+    .terminal-output::-webkit-scrollbar-thumb {background: rgba(59, 130, 246, 0.4); border-radius: 3px;}
+    .terminal-output.has-error {color: #fca5a5;}
+    .terminal-output.has-success {color: #86efac;}
+    .log-tabs {display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px;}
+    .log-tab {padding: 10px 20px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 13px; border: 1px solid transparent; transition: all 0.2s; background: rgba(255, 255, 255, 0.03); color: var(--muted);}
+    .log-tab:hover {background: rgba(255, 255, 255, 0.08); color: #fff;}
+    .log-tab.active {background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-color: rgba(59, 130, 246, 0.3);}
+    .live-dot {display: inline-block; width: 8px; height: 8px; background: var(--success); border-radius: 50%; margin-right: 6px; animation: blink 1.5s infinite;}
+    .live-dot.offline {background: var(--danger); animation: none;}
+    @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+    .password-wrap {position: relative; width: 100%; margin-bottom: 15px;}
+    .password-wrap.no-margin {margin-bottom: 0;}
+    .password-wrap .input {margin-bottom: 0; padding-right: 50px;}
+    .password-wrap .swal-custom-input {padding-right: 50px !important;}
+    .password-toggle {position: absolute; top: 50%; right: 10px; transform: translateY(-50%); background: none; border: none; color: var(--muted); cursor: pointer; padding: 6px; display: flex; align-items: center; justify-content: center; transition: color 0.2s ease; z-index: 2; border-radius: 6px; line-height: 0;}
+    .password-toggle:hover {color: var(--text);}
+    .password-toggle svg {width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; pointer-events: none;}
+    .password-toggle .eye-open {display: block;}
+    .password-toggle .eye-closed {display: none;}
+    .password-toggle.showing .eye-open {display: none;}
+    .password-toggle.showing .eye-closed {display: block;}
+    .setup-section {background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: 20px; text-align: left;}
+    .setup-ports-grid {display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; font-size: 13px;}
+    .setup-port-label {color: var(--muted); font-weight: 500;}
+    .setup-port-value {color: #60a5fa; font-family: "Courier New", monospace; font-weight: 600; font-size: 13px; text-align: right;}
+    .setup-hint {color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.5; text-align: left;}
+    .setup-steps {display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px;}
+    .setup-step {display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border); font-size: 13px; color: var(--muted);}
+    .setup-step.running {border-color: var(--primary); background: rgba(59, 130, 246, 0.08); color: var(--text);}
+    .setup-step.success {border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); color: #86efac;}
+    .setup-step.failed {border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.08); color: #fca5a5;}
+    .setup-step-icon {width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0;}
+    .setup-step-name {flex: 1; font-weight: 500;}
+    .services-banner {display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24; font-size: 14px; margin-bottom: 20px;}
+    .services-banner.danger {background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); color: #fca5a5;}
+    .services-banner-icon {font-size: 18px; flex-shrink: 0;}
+    .services-banner-text {flex: 1; line-height: 1.4;}
+    @media (max-width: 992px) {.sidebar {transform: translateX(-100%);} .sidebar.open {transform: translateX(0);} .main {margin-left: 0; padding: 25px;} .mobile-toggle {display: block;}}
+    @media (max-width: 576px) and (orientation: portrait) {.detail-grid {grid-template-columns: 1fr;} .header {flex-direction: column; align-items: flex-start; gap: 10px;} .connection-status {width: 100%; text-align: center;} .cards {grid-template-columns: 1fr; gap: 15px;} .card {padding: 20px;} .table-header {flex-direction: column; align-items: stretch;} .search {max-width: 100%;} .custom-dropdown {width: 100%;} .service-selector {grid-template-columns: 1fr;} .main {padding: 15px;}}
+    @media (max-height: 540px) and (orientation: landscape) {.screen {padding: 10px;} .connect-card {padding: 25px;} .subtitle {margin-bottom: 15px;} .input {height: 45px; margin-bottom: 10px;} .btn {height: 45px;} .sidebar {padding: 15px;} .sidebar-title {margin-bottom: 20px;} .nav-item {padding: 10px 14px; margin-bottom: 4px; font-size: 14px;} .nav-item.disconnect {margin-top: 20px;} .main {padding: 15px;} .header {margin-bottom: 20px;} .cards {grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 15px; margin-bottom: 20px;} .card {padding: 15px;} .card-value {font-size: 24px;} .modal-content {padding: 20px; max-height: 95vh;} .detail-grid {grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 15px 0;} .detail-item {padding: 8px 12px;} .modal-actions {margin-top: 15px; padding-top: 10px;}}
+    .settings-group {margin-bottom: 30px;}
+    .settings-group:last-child {margin-bottom: 0;}
+    .settings-group-body {display: flex; flex-direction: column; gap: 20px; max-width: 700px;}
+    .settings-group-body .panel-card {margin-bottom: 0;}
+    .setup-port-input-wrap {display: flex; justify-content: flex-end;}
+    .setup-port-input {width: 80px; height: 28px; background-color: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); border-radius: 6px; color: #60a5fa; font-family: "Courier New", monospace; font-weight: 600; font-size: 13px; text-align: right; padding: 0 8px; outline: none; transition: all 0.2s; -webkit-appearance: none; appearance: none;}
+    .setup-port-input:focus {border-color: var(--primary); background-color: rgba(59, 130, 246, 0.1); box-shadow: 0 0 10px rgba(59, 130, 246, 0.2);}
+    .setup-port-input::-webkit-outer-spin-button, .setup-port-input::-webkit-inner-spin-button {-webkit-appearance: none; margin: 0;}
+    .setup-port-input[type=number] {-moz-appearance: textfield;}
+  
+/* XD.VPNS compact layout */
+:root{--primary:#45cdb5;--primary-hover:#2cb09a;--bg:#0a101c;--sidebar-width:0px}
+#particles-js{display:none}.glass{backdrop-filter:none}.dashboard{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+.sidebar,.sidebar.open{position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;height:auto;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:5px;background:#101827f5;border:0;border-top:1px solid var(--border);transform:none!important;overflow:visible;z-index:50}
+.sidebar-title,.mobile-toggle{display:none!important}.sidebar .nav-item{font-family:inherit;flex:1;max-width:180px;margin:0;border:0;border-radius:10px;padding:14px 3px;font-size:12px;text-align:center;background:transparent;min-height:46px;line-height:1.3;white-space:nowrap}
+.sidebar .nav-item.active-nav{border:0;background:#1b3738;color:#74e5d0}.nav-item:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.main{margin:0 auto!important;padding:20px 18px!important;max-width:1200px}.header{margin-bottom:18px;gap:10px;flex-direction:row;align-items:center}.header:before{content:'XD.VPNS';font-size:17px;font-weight:700;color:var(--primary)}.page-title{font-size:18px}.xd-header-actions{display:flex;align-items:center;gap:8px}.connection-status{padding:6px 9px;font-size:11px;width:auto}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:15px}.card{padding:14px;border-radius:12px}.card-label{font-size:11px;margin-bottom:6px;letter-spacing:.2px}.card-value{font-size:25px}.card-breakdown{font-size:10px;gap:4px;margin-top:5px}.panel-card{padding:15px;border-radius:12px;margin-bottom:14px}.section-label{font-size:11px;margin:0 0 9px}.form-grid{gap:12px;margin-bottom:12px}.service-selector{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}.detail-grid{gap:10px;margin:12px 0}.sys-info-grid{gap:10px}.vnstat-item{padding:11px;border-radius:10px}.table-container{border-radius:10px}.table-header{gap:10px;padding:12px}th,td{padding:10px 9px!important}.input{height:42px;font-size:13px}.btn{height:42px;font-size:13px}.setup-card{max-width:760px;padding:20px}.connect-card{padding:28px}.modal-content{padding:20px;border-radius:16px}.terminal-output{max-height:300px}.xd-traffic{grid-template-columns:repeat(4,minmax(0,1fr))}.xd-system{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){.main{padding:14px 10px!important}.header{flex-wrap:wrap}.header:before{flex:1}.header>div:first-of-type{order:3;flex-basis:100%}.page-title{font-size:18px}.cards{gap:7px}.card{padding:11px 9px}.card-value{font-size:23px}.card-label{font-size:10px}.card-breakdown{font-size:10px}.xd-traffic,.xd-system{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel-card{padding:12px}.detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.table-header{flex-direction:column;align-items:stretch}.search,.custom-dropdown{max-width:100%;width:100%}.setup-card{padding:16px}.sidebar .nav-item{font-size:11px}.connection-status{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media(max-width:350px){.form-grid{grid-template-columns:1fr}.card-value{font-size:20px}.sidebar .nav-item{font-size:10px}}
+
+</style>
+</head>
+<body>
+  <div id="particles-js"></div>
+  <div class="screen" id="connectScreen">
+    <div class="connect-card glass">
+      <div class="logo">XD.VPNS</div>
+      <div class="subtitle">VPN Management Panel</div>
+      <div class="password-wrap">
+        <input id="authInput" class="input" type="password" placeholder="Password" autocomplete="current-password" name="password">
+        <button type="button" class="password-toggle" onclick="togglePasswordVisibility('authInput', this)" aria-label="Show password">
+          <svg class="eye-open" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-closed" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+      <button class="btn" onclick="connectAPI()">Connect panel</button>
+    </div>
+  </div>
+  <div class="screen" id="setupScreen" style="display:none;">
+    <div class="connect-card glass" style="max-width: 560px;">
+      <div class="logo">XD.VPNS</div>
+      <div class="subtitle">First Time Setup</div>
+      <div class="setup-section">
+        <div class="section-label" style="margin-bottom: 12px;">Service Ports</div>
+        <div class="setup-ports-grid">
+          <div class="setup-port-label">HAProxy Non-TLS</div><div class="setup-port-value">80</div>
+          <div class="setup-port-label">HAProxy TLS</div><div class="setup-port-value">443</div>
+          <div class="setup-port-label">NoobzVPN Plain</div><div class="setup-port-value">127.0.0.1:8880</div>
+          <div class="setup-port-label">NoobzVPN SSL</div><div class="setup-port-value">8443</div>
+          <div class="setup-port-label">Nginx Internal</div><div class="setup-port-value">127.0.0.1:8080</div>
+          <div class="setup-port-label">Xray VLESS</div><div class="setup-port-value">127.0.0.1:10000</div>
+          <div class="setup-port-label">Xray VMess</div><div class="setup-port-value">127.0.0.1:10001</div>
+          <div class="setup-port-label">Xray Trojan</div><div class="setup-port-value">127.0.0.1:10002</div>
+        </div>
+      </div>
+      <div class="setup-section">
+        <div class="section-label" style="margin-bottom: 12px;">Custom HAProxy Ports</div>
+        <div class="setup-ports-grid">
+          <div class="setup-port-label">HAProxy Non-TLS</div>
+          <div class="setup-port-input-wrap">
+            <input type="number" id="setupPortNonTls" class="setup-port-input" value="80" min="1" max="65535" oninput="updateSetupDomainHint()">
+          </div>
+          <div class="setup-port-label">HAProxy TLS</div>
+          <div class="setup-port-input-wrap">
+            <input type="number" id="setupPortTls" class="setup-port-input" value="443" min="1" max="65535" oninput="updateSetupDomainHint()">
+          </div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top: 20px; text-align: left;">
+        <label id="setupServerTypeLabel" for="setupServerTypeTrigger">Tipe Server</label>
+        <input type="hidden" id="setupServerType" value="normal">
+        <div class="custom-dropdown setup-server-dropdown" id="setupServerTypeDropdown" onkeydown="onSetupServerTypeKeydown(event)">
+          <button type="button" class="custom-dropdown-trigger" id="setupServerTypeTrigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="setupServerTypePanel" aria-labelledby="setupServerTypeLabel setupServerTypeValue" onclick="toggleSetupServerTypeDropdown()">
+            <span id="setupServerTypeValue">Normal VPS (Public IP)</span>
+            <span class="custom-dropdown-arrow" aria-hidden="true"></span>
+          </button>
+          <div class="custom-dropdown-panel" id="setupServerTypePanel" role="listbox" aria-labelledby="setupServerTypeLabel">
+            <button type="button" class="custom-dropdown-option active" role="option" aria-selected="true" tabindex="-1" data-value="normal" onclick="selectSetupServerType('normal')">Normal VPS (Public IP)</button>
+            <button type="button" class="custom-dropdown-option" role="option" aria-selected="false" tabindex="-1" data-value="nat" onclick="selectSetupServerType('nat')">NAT VPS with Cloudflared</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-group" id="cfTokenWrapper" style="display: none; text-align: left;">
+        <label>Cloudflare Tunnel Token *</label>
+        <input type="password" id="setupCfToken" class="input" placeholder="Masukkan token cloudflared Anda" autocomplete="off">
+        <div class="setup-hint">Token didapat dari Cloudflare Dashboard -> Networking -> Tunnels</div>
+      </div>
+      <div class="form-group" style="margin-top: 15px; text-align: left;">
+        <label>Domain Utama *</label>
+        <input type="text" id="setupDomain" class="input" placeholder="vpn.example.com" autocomplete="off">
+        <div class="setup-hint" id="setupDomainHint">Domain harus mengarah ke IP server ini dan port 80 dapat diakses publik untuk validasi Let's Encrypt</div>
+      </div>
+      <button class="btn" id="setupInstallBtn" onclick="startInstall()" style="margin-top: 20px;">Start Installation</button>
+      <div id="setupProgress" style="display:none; margin-top: 20px; text-align: left;">
+        <div class="setup-steps" id="setupSteps"></div>
+        <div class="terminal-card">
+          <div class="terminal-header">
+            <span class="terminal-dot red"></span>
+            <span class="terminal-dot yellow"></span>
+            <span class="terminal-dot green"></span>
+            <span class="terminal-title">Installer Log</span>
+          </div>
+          <pre id="setupLogOutput" class="terminal-output"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="dashboard" id="dashboard">
+    <nav class="sidebar" id="sidebar" aria-label="Navigasi utama">
+      <div class="sidebar-title">
+        <span>XD.VPNS</span>
+        <button class="mobile-toggle" onclick="toggleSidebar()" style="padding: 5px 10px; font-size: 12px;">✕</button>
+      </div>
+      <button type="button" class="nav-item active-nav" onclick="switchTab(this, 'dashboard-view')">Dashboard</button>
+      <button type="button" class="nav-item" id="navCreateUser" onclick="switchTab(this, 'create-view')">Buat akun</button>
+      <button type="button" class="nav-item" id="navLogServer" onclick="switchTab(this, 'logs-view')">Log server</button>
+      <button type="button" class="nav-item" onclick="switchTab(this, 'system-view')">Sistem</button>
+      <button type="button" class="nav-item" onclick="switchTab(this, 'settings-view')">Pengaturan</button>
+      
+    </nav>
+    <div class="main">
+      <div class="header">
+        <div style="display: flex; align-items: center; gap: 15px;">
+          <button class="mobile-toggle" onclick="toggleSidebar()">☰ Menu</button>
+          <div class="page-title" id="panelTitle">Dashboard</div>
+        </div>
+        <div class="xd-header-actions"><div class="connection-status" id="currentApi">Connected</div><button type="button" class="btn-sm btn-secondary" onclick="disconnectAPI()">Keluar</button></div>
+      </div>
+      <div class="services-banner" id="servicesBanner" style="display:none;">
+        <span class="services-banner-icon">⚠</span>
+        <span class="services-banner-text" id="servicesBannerText"></span>
+        <button class="btn-sm btn-secondary" onclick="refreshServicesStatus()" style="margin-left: auto; padding: 6px 12px; font-size: 12px;">Refresh</button>
+      </div>
+      <div class="services-banner" id="panelAccessBanner" style="display:none;">
+        <span class="services-banner-text" id="panelAccessText"></span>
+        <a class="btn-sm btn-primary" id="panelAccessLink" href="/panel" style="text-decoration:none; white-space:nowrap;">Buka Panel</a>
+      </div>
+      <div id="dashboard-view" class="view-section active-view">
+        <div class="section-label">User Statistics</div>
+        <div class="cards">
+          <div class="card card-total glass">
+            <div class="card-label">Total Users <span class="live-dot" id="xrayLiveDot" title="Checking Xray status..."></span></div>
+            <div class="card-value" id="totalUsers">0</div>
+            <div class="card-breakdown" id="totalBreakdown"><span class="vpn-tag">Noobz: 0</span> · <span class="xray-tag">Xray: 0</span></div>
+          </div>
+          <div class="card card-online glass">
+            <div class="card-label">User Online</div>
+            <div class="card-value" id="onlineUsers" style="color: #10b981;">0</div>
+            <div class="card-breakdown" id="onlineBreakdown"><span class="vpn-tag">Noobz: 0</span> · <span class="xray-tag">Xray: 0</span></div>
+          </div>
+          <div class="card card-blocked glass">
+            <div class="card-label">User Block</div>
+            <div class="card-value" id="blockedUsers" style="color: #ef4444;">0</div>
+            <div class="card-breakdown" id="blockedBreakdown"><span class="vpn-tag">Noobz: 0</span> · <span class="xray-tag">Xray: 0</span></div>
+          </div>
+        </div>
+        <div class="section-label">Server Network Usage</div>
+        <div class="panel-card glass" style="padding: 20px;">
+          <div class="cards xd-traffic" style="margin-bottom: 0;">
+            <div class="vnstat-item vnstat-today">
+              <div class="vnstat-item-label">Today</div>
+              <div class="vnstat-item-value" id="vnstatToday" style="color: #10b981;">0 B</div>
+              <div class="vnstat-item-detail">
+                <span><span class="up">↑</span> <span id="vnstatTodayTx">0 B</span></span>
+                <span><span class="down">↓</span> <span id="vnstatTodayRx">0 B</span></span>
+              </div>
+            </div>
+            <div class="vnstat-item vnstat-month">
+              <div class="vnstat-item-label">This Month</div>
+              <div class="vnstat-item-value" id="vnstatMonth" style="color: #f59e0b;">0 B</div>
+              <div class="vnstat-item-detail">
+                <span><span class="up">↑</span> <span id="vnstatMonthTx">0 B</span></span>
+                <span><span class="down">↓</span> <span id="vnstatMonthRx">0 B</span></span>
+              </div>
+            </div>
+            <div class="vnstat-item vnstat-year">
+              <div class="vnstat-item-label">This Year</div>
+              <div class="vnstat-item-value" id="vnstatYear" style="color: #3b82f6;">0 B</div>
+              <div class="vnstat-item-detail">
+                <span><span class="up">↑</span> <span id="vnstatYearTx">0 B</span></span>
+                <span><span class="down">↓</span> <span id="vnstatYearRx">0 B</span></span>
+              </div>
+            </div>
+            <div class="vnstat-item vnstat-total">
+              <div class="vnstat-item-label">All Time</div>
+              <div class="vnstat-item-value" id="vnstatAllTime" style="color: #a855f7;">0 B</div>
+              <div class="vnstat-item-detail">
+                <span><span class="up">↑</span> <span id="vnstatAllTimeTx">0 B</span></span>
+                <span><span class="down">↓</span> <span id="vnstatAllTimeRx">0 B</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="vnstat-updated" id="vnstatUpdated">-</div>
+        </div>
+        <div class="section-label">Registered Accounts</div>
+        <div class="panel-card glass">
+          <div class="table-header">
+            <h3>All Accounts</h3>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <div class="custom-dropdown" id="serviceFilterDropdown">
+                <button type="button" class="custom-dropdown-trigger" id="serviceFilterTrigger" onclick="toggleFilterDropdown(event)">
+                  <span id="serviceFilterLabel">All Services</span>
+                  <span class="custom-dropdown-arrow"></span>
+                </button>
+                <div class="custom-dropdown-panel" id="serviceFilterPanel">
+                  <div class="custom-dropdown-option active" data-value="all" onclick="selectServiceFilter('all', 'All Services')">All Services</div>
+                  <div class="custom-dropdown-option" data-value="noobz" onclick="selectServiceFilter('noobz', 'Noobz only')">Noobz only</div>
+                  <div class="custom-dropdown-option" data-value="xray" onclick="selectServiceFilter('xray', 'Xray only')">Xray only</div>
+                </div>
+              </div>
+              <input class="search" id="searchInput" placeholder="Search username..." onkeyup="filterUsers()" autocomplete="off" name="search">
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Username</th>
+                  <th>Status</th>
+                  <th>Devices</th>
+                  <th>Usage</th>
+                  <th>Expired</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="usersTable">
+                <tr><td colspan="7" style="text-align: center; color: var(--muted);">Load data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div id="create-view" class="view-section">
+        <div class="panel-card glass" style="max-width: 800px;">
+          <h3 style="margin-bottom: 20px;">Create New Account</h3>
+          <div id="createServiceWrapper" style="margin-bottom: 20px;">
+            <label style="display:block; color:var(--muted); font-size:14px; margin-bottom:10px;">Service</label>
+            <div class="service-selector">
+              <label class="service-card active" id="serviceCardVpn">
+                <input type="radio" name="createService" value="noobz" checked onchange="onCreateServiceChange()">
+                <div class="service-card-title">Noobz</div>
+                <div class="service-card-desc">VPN tunneling service</div>
+              </label>
+              <label class="service-card" id="serviceCardXray">
+                <input type="radio" name="createService" value="xray" onchange="onCreateServiceChange()">
+                <div class="service-card-title">Xray</div>
+                <div class="service-card-desc">VLESS · VMess · Trojan</div>
+              </label>
+            </div>
+          </div>
+          <form id="createVpnForm" onsubmit="handleCreateVpn(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Username *</label>
+                <input type="text" id="c_user" class="input" required placeholder="e.g., username">
+              </div>
+              <div class="form-group">
+                <label>Password *</label>
+                <div class="password-wrap no-margin">
+                  <input type="password" id="c_pass" class="input" required placeholder="e.g., password">
+                  <button type="button" class="password-toggle" onclick="togglePasswordVisibility('c_pass', this)" aria-label="Show password">
+                    <svg class="eye-open" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="eye-closed" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Expired (Days / Date)</label>
+                <input type="text" id="c_exp" class="input" placeholder="e.g., 30">
+              </div>
+              <div class="form-group">
+                <label>Device Limit</label>
+                <input type="number" id="c_dev" class="input" placeholder="e.g., 2">
+              </div>
+              <div class="form-group">
+                <label>Bandwidth Limit</label>
+                <input type="text" id="c_band" class="input" placeholder="e.g., 100G">
+              </div>
+            </div>
+            <button type="submit" class="btn" style="margin-top: 10px;">Create Noobz Account</button>
+          </form>
+          <form id="createXrayForm" style="display: none;" onsubmit="handleCreateXray(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Username *</label>
+                <input type="text" id="xc_user" class="input" required placeholder="e.g., user1">
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 20px;">
+              <label>Protocols</label>
+              <div class="form-check-group">
+                <label class="form-check"><input type="checkbox" id="xc_p_vless" value="vless" checked> VLESS</label>
+                <label class="form-check"><input type="checkbox" id="xc_p_vmess" value="vmess" checked> VMess</label>
+                <label class="form-check"><input type="checkbox" id="xc_p_trojan" value="trojan" checked> Trojan</label>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Expired (Days)</label>
+                <input type="number" id="xc_exp" class="input" placeholder="e.g., 30">
+              </div>
+              <div class="form-group">
+                <label>Max Devices</label>
+                <input type="number" id="xc_dev" class="input" placeholder="e.g., 2">
+              </div>
+              <div class="form-group">
+                <label>Bandwidth Limit</label>
+                <input type="text" id="xc_band" class="input" placeholder="e.g., 100G, 500M, 1T (angka tanpa unit = GB)">
+              </div>
+            </div>
+            <button type="submit" class="btn" style="margin-top: 10px;">Create Xray Account</button>
+          </form>
+        </div>
+      </div>
+      <div id="logs-view" class="view-section">
+        <div class="section-label">Log Server</div>
+        <div class="panel-card glass">
+          <div class="log-tabs">
+            <div class="log-tab active" id="logTabXray" onclick="switchLogTab('xray')">Xray Log</div>
+            <div class="log-tab" id="logTabNginx" onclick="switchLogTab('nginx')">Nginx Log</div>
+            <div class="log-tab" id="logTabHaproxy" onclick="switchLogTab('haproxy')">HAProxy Log</div>
+          </div>
+          <div id="logContainerXray">
+            <div class="table-header">
+              <h3>Xray Log <span style="color: var(--muted); font-size: 13px; font-weight: 400;">(last 100 lines)</span></h3>
+            </div>
+            <div class="terminal-card">
+              <pre id="logOutputXray" class="terminal-output">Loading logs...</pre>
+            </div>
+          </div>
+          <div id="logContainerNginx" style="display: none;">
+            <div class="table-header">
+              <h3>Nginx Log <span style="color: var(--muted); font-size: 13px; font-weight: 400;">(last 100 lines)</span></h3>
+            </div>
+            <div class="terminal-card">
+              <pre id="logOutputNginx" class="terminal-output">Loading logs...</pre>
+            </div>
+          </div>
+          <div id="logContainerHaproxy" style="display: none;">
+            <div class="table-header">
+              <h3>HAProxy Log <span style="color: var(--muted); font-size: 13px; font-weight: 400;">(last 100 lines)</span></h3>
+            </div>
+            <div class="terminal-card">
+              <pre id="logOutputHaproxy" class="terminal-output">Loading logs...</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="system-view" class="view-section">
+        <div class="section-label">Resource Usage</div>
+        <div class="cards xd-system">
+          <div class="card card-cpu glass">
+            <div class="card-label">CPU Usage</div>
+            <div class="card-value" id="sysCpu" style="color: #06b6d4;">0%</div>
+            <div class="progress-bar"><div class="progress-fill green" id="sysCpuBar" style="width: 0%;"></div></div>
+          </div>
+          <div class="card card-mem glass">
+            <div class="card-label">Memory Usage</div>
+            <div class="card-value" id="sysMem" style="color: #a855f7;">0%</div>
+            <div class="progress-bar"><div class="progress-fill green" id="sysMemBar" style="width: 0%;"></div></div>
+          </div>
+          <div class="card card-disk glass">
+            <div class="card-label">Disk Usage</div>
+            <div class="card-value" id="sysDisk" style="color: #f97316;">0%</div>
+            <div class="progress-bar"><div class="progress-fill green" id="sysDiskBar" style="width: 0%;"></div></div>
+          </div>
+          <div class="card card-up glass">
+            <div class="card-label">Uptime</div>
+            <div class="card-value" id="sysUptime" style="color: #84cc16; font-size: 22px;">-</div>
+          </div>
+        </div>
+        <div class="section-label">CPU &amp; Load Average</div>
+        <div class="panel-card glass">
+          <div class="stat-row">
+            <span class="stat-row-label">CPU Cores</span>
+            <span class="stat-row-value" id="sysCores">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-row-label">CPU Usage</span>
+            <span class="stat-row-value" id="sysCpuDetail">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-row-label">Load Average (1m / 5m / 15m)</span>
+            <span class="stat-row-value" id="sysLoadAvg">-</span>
+          </div>
+        </div>
+        <div class="section-label">Memory Detail</div>
+        <div class="panel-card glass">
+          <div class="stat-row">
+            <span class="stat-row-label">Total Memory</span>
+            <span class="stat-row-value" id="sysMemTotal">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-row-label">Used Memory</span>
+            <span class="stat-row-value" id="sysMemUsed">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-row-label">Free Memory</span>
+            <span class="stat-row-value" id="sysMemFree">-</span>
+          </div>
+        </div>
+        <div class="section-label">Disk Usage</div>
+        <div class="panel-card glass" id="sysDiskPanel">
+          <div id="sysDiskList" style="color: var(--muted); font-size: 14px;">Loading...</div>
+        </div>
+        <div class="section-label">System Information</div>
+        <div class="panel-card glass">
+          <div class="sys-info-grid">
+            <div class="sys-info-item">
+              <div class="sys-info-label">Hostname</div>
+              <div class="sys-info-value" id="sysHostname">-</div>
+            </div>
+            <div class="sys-info-item">
+              <div class="sys-info-label">Platform</div>
+              <div class="sys-info-value" id="sysPlatform">-</div>
+            </div>
+            <div class="sys-info-item">
+              <div class="sys-info-label">Architecture</div>
+              <div class="sys-info-value" id="sysArch">-</div>
+            </div>
+            <div class="sys-info-item">
+              <div class="sys-info-label">Kernel Release</div>
+              <div class="sys-info-value" id="sysRelease">-</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="settings-view" class="view-section">
+        <div class="settings-group" id="noobzSettingsGroup">
+          <div class="section-label">NoobzVPN Settings</div>
+          <div class="settings-group-body">
+            <div class="panel-card glass">
+              <h3 style="margin-bottom: 15px;">Server Configuration</h3>
+              <p style="color: var(--muted); font-size: 14px; margin-bottom: 20px;">Mengubah identifier dan banner. Perubahan akan memerlukan restart service</p>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Identifier</label>
+                  <input type="text" id="config_identifier" class="input" placeholder="noobz-id.github.io">
+                </div>
+                <div class="form-group">
+                  <label>Banner</label>
+                  <input type="text" id="config_banner" class="input" placeholder="You are connected to noobzvpn-server">
+                </div>
+              </div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn-sm btn-secondary" onclick="loadConfig()" style="flex: 0 0 auto;">Reload Config</button>
+                <button class="btn-sm btn-success" onclick="saveConfig()" style="flex: 0 0 auto;">Save Config</button>
+              </div>
+            </div>
+            <div class="panel-card glass">
+              <h3 style="margin-bottom: 15px;">Listen Ports Configuration</h3>
+              <p style="color: var(--muted); font-size: 14px; margin-bottom: 20px;">Mengubah alamat bind TCP Plain dan TCP SSL. Format: port (8880), ip:port (127.0.0.1:8880). Perubahan akan restart service</p>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>TCP Plain (Non-TLS)</label>
+                  <input type="text" id="config_plain_port" class="input" placeholder="e.g., 127.0.0.1:8880">
+                </div>
+                <div class="form-group">
+                  <label>TCP SSL (TLS)</label>
+                  <input type="text" id="config_ssl_port" class="input" placeholder="e.g., 8443">
+                </div>
+              </div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn-sm btn-secondary" onclick="loadConfig()" style="flex: 0 0 auto;">Reload Config</button>
+                <button class="btn-sm btn-success" onclick="saveConfig()" style="flex: 0 0 auto;">Save Config</button>
+              </div>
+            </div>
+            <div class="panel-card glass">
+              <h3 style="margin-bottom: 15px;">Backup &amp; Restore Database</h3>
+              <p style="color: var(--muted); font-size: 14px; margin-bottom: 20px;">Unduh salinan database atau pulihkan dari file backup. Operasi restore akan menimpa database saat ini dan merestart service</p>
+              <div style="display: flex; flex-direction: column; gap: 15px;">
+                <div>
+                  <button class="btn-sm btn-primary" onclick="downloadBackup()" style="background: #3b82f6;">Download Backup</button>
+                </div>
+                <div>
+                  <label style="color: var(--muted); font-size: 14px;">Restore dari file JSON</label>
+                  <label for="restoreFileInput" class="file-upload-area" id="fileUploadArea">
+                    <span id="fileUploadText">Klik untuk pilih file JSON</span>
+                  </label>
+                  <input type="file" id="restoreFileInput" accept=".json,application/json" style="display: none;">
+                  <button class="btn-sm btn-danger" onclick="restoreBackup()" style="margin-top: 10px;">Restore Database</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="settings-group" id="haproxySettingsGroup">
+          <div class="section-label">HAProxy & Server Settings</div>
+          <div class="settings-group-body">
+            <div id="haproxyConfigCard" class="panel-card glass">
+              <h3 style="margin-bottom: 15px;">HAProxy Configuration</h3>
+              <p style="color: var(--muted); font-size: 14px; margin-bottom: 25px;">Mengubah port hanya restart HAProxy. mengubah domain akan otomatis mengambil sertifikat ACME jika belum ada dan merestart semua service</p>
+              <div style="margin-bottom: 25px;">
+                <h4 style="margin-bottom: 12px; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">Listen Ports</h4>
+                <div style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 15px;">
+                  <div class="swal-form-group">
+                    <label>HAProxy Port Non-TLS (HTTP)</label>
+                    <input type="number" id="haproxy_port_nontls" class="swal-custom-input" placeholder="e.g., 80">
+                  </div>
+                  <div class="swal-form-group">
+                    <label>HAProxy Port TLS (HTTPS)</label>
+                    <input type="number" id="haproxy_port_tls" class="swal-custom-input" placeholder="e.g., 443">
+                  </div>
+                </div>
+                <button class="btn-sm btn-success" onclick="saveHaproxyPorts()">Save Ports</button>
+              </div>
+              <div style="border-top: 1px solid var(--border); padding-top: 25px;">
+                <h4 style="margin-bottom: 12px; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">Domain &amp; SSL</h4>
+                <div style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 15px;">
+                  <div class="swal-form-group">
+                    <label>Domain Name</label>
+                    <input type="text" id="haproxy_domain" class="swal-custom-input" placeholder="e.g., vpn.example.com">
+                  </div>
+                </div>
+                <button class="btn-sm btn-success" onclick="saveHaproxyDomain()">Save Domain</button>
+              </div>
+              <div id="xrayDnsttSettings" style="border-top: 1px solid var(--border); padding-top: 25px; margin-top: 25px;">
+                <h4 style="margin-bottom: 12px; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">DNSTT</h4>
+                <div class="swal-form-group" style="margin-bottom: 15px;">
+                  <label for="xray_ns_domain">NS Domain</label>
+                  <input type="text" id="xray_ns_domain" class="swal-custom-input" placeholder="e.g., ns.example.com" autocomplete="off" spellcheck="false">
+                  <p style="color: var(--muted); font-size: 12px;">Gunakan domain NS yang didelegasikan ke IP server. Config Xray harus memiliki inbound DNSTT; penyimpanan akan merestart Xray.</p>
+                </div>
+                <button type="button" class="btn-sm btn-success" id="saveNsDomainBtn" onclick="saveNsDomain()">Save NS Domain</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="settings-group">
+          <div class="section-label">Dashboard Settings</div>
+          <div class="settings-group-body">
+            <div class="panel-card glass">
+              <h3 style="margin-bottom: 15px;">Dashboard Settings</h3>
+              <p style="color: var(--muted); font-size: 14px; margin-bottom: 20px;">Konfigurasi dasar antarmuka XD.VPNS</p>
+              <div class="form-group">
+                <label>Auto-Refresh Data interval (Sistem Berjalan Aktif)</label>
+                <input type="text" class="input" value="Automatic Scan Engine Enabled (5s Interval)" disabled>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="manageModal">
+    <div class="modal-content glass">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h3 id="m_title" style="font-size: 22px; color: var(--primary);">User Management</h3>
+      <div class="detail-grid">
+        <div class="detail-item">
+          <div class="detail-label">Status</div>
+          <div class="detail-value" id="m_status">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Password</div>
+          <div class="detail-value" id="m_pass">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Blocked Status</div>
+          <div class="detail-value" id="m_blocked">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Expired</div>
+          <div class="detail-value" id="m_expired">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Bandwidth Limit</div>
+          <div class="detail-value" id="m_bandwidth">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Devices Limit</div>
+          <div class="detail-value" id="m_devices">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Issued Date</div>
+          <div class="detail-value" id="m_issued">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Bytes Usage</div>
+          <div class="detail-value" id="m_bytes">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Device Online</div>
+          <div class="detail-value" id="m_online">-</div>
+        </div>
+      </div>
+      <h4 style="margin-top: 20px; font-size: 14px; color: var(--muted);">Quick Action Commands</h4>
+      <div class="modal-actions">
+        <button class="btn-sm btn-secondary" onclick="actionRename()">Rename</button>
+        <button class="btn-sm btn-secondary" onclick="actionEdit()">Edit Rules</button>
+        <button class="btn-sm btn-warning" onclick="actionToggleBlock()" id="btnBlock">Block/Unblock</button>
+        <button class="btn-sm btn-success" onclick="executeAction('renew')">Renew</button>
+        <button class="btn-sm btn-secondary" onclick="executeAction('reset')">Reset Usage</button>
+        <button class="btn-sm btn-danger" onclick="actionDelete()" style="margin-left: auto;">Delete</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="xrayManageModal">
+    <div class="modal-content glass">
+      <button class="modal-close" onclick="xrayCloseModal()">✕</button>
+      <h3 id="xm_title" style="font-size: 22px; color: var(--primary);">Xray Client Management</h3>
+      <div class="detail-grid">
+        <div class="detail-item">
+          <div class="detail-label">Status</div>
+          <div class="detail-value" id="xm_status">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">UUID / Password</div>
+          <div class="detail-value" id="xm_uuid" style="font-size:12px; word-break: break-all;">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Active Devices</div>
+          <div class="detail-value" id="xm_active_devices">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Devices Limit</div>
+          <div class="detail-value" id="xm_devices">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Bandwidth Limit</div>
+          <div class="detail-value" id="xm_bandwidth">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Cumulative Usage</div>
+          <div class="detail-value" id="xm_cumulative">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Upload / Download</div>
+          <div class="detail-value" id="xm_bytes">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Issued Date</div>
+          <div class="detail-value" id="xm_issued">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Expired Date</div>
+          <div class="detail-value" id="xm_expired">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Protocols</div>
+          <div class="detail-value" id="xm_protocols">-</div>
+        </div>
+        <div class="detail-item" style="grid-column: 1 / -1;">
+          <div class="detail-label">Active IPs (Unique)</div>
+          <ul class="ip-list" id="xm_ips"><li>-</li></ul>
+        </div>
+        <div class="detail-item" id="xm_reason_wrap" style="grid-column: 1 / -1; display: none;">
+          <div class="detail-label">Blocked Reason</div>
+          <div class="detail-value" id="xm_reason" style="color: #f87171; font-size: 13px;">-</div>
+        </div>
+      </div>
+      <h4 style="margin-top: 20px; font-size: 14px; color: var(--muted);">Quick Action Commands</h4>
+      <div class="modal-actions">
+        <button class="btn-sm btn-secondary" onclick="xrayActionCopyLink()">Copy Link</button>
+        <button class="btn-sm btn-secondary" onclick="xrayActionRename()">Rename</button>
+        <button class="btn-sm btn-secondary" onclick="xrayActionEdit()">Edit Rules</button>
+        <button class="btn-sm btn-warning" onclick="xrayActionToggleBlock()" id="xmBtnBlock">Block/Unblock</button>
+        <button class="btn-sm btn-success" onclick="xrayExecuteAction('renew')">Renew</button>
+        <button class="btn-sm btn-secondary" onclick="xrayExecuteAction('reset')">Reset Usage</button>
+        <button class="btn-sm btn-danger" onclick="xrayActionDelete()" style="margin-left: auto;">Delete</button>
+      </div>
+    </div>
+  </div>
+  <script src="/panel/assets/js/app.js"></script>
+</body>
+</html>

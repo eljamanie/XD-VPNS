@@ -1,0 +1,214 @@
+{
+  "log": {
+    "loglevel": "warning",
+    "error": "/var/log/xray/error.log",
+    "access": "/var/log/xray/access.log"
+  },
+  "api": {
+    "tag": "api",
+    "services": [
+      "StatsService",
+      "HandlerService"
+    ]
+  },
+  "stats": {},
+  "policy": {
+    "levels": {
+      "0": {
+        "statsUserUplink": true,
+        "statsUserDownlink": true
+      }
+    }
+  },
+  "inbounds": [
+    {
+      "listen": "127.0.0.1",
+      "port": 10085,
+      "protocol": "dokodemo-door",
+      "settings": {
+        "address": "127.0.0.1"
+      },
+      "tag": "api"
+    },
+    {
+      "tag": "vless-ws",
+      "port": 10000,
+      "listen": "127.0.0.1",
+      "protocol": "vless",
+      "settings": {
+        "clients": [],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "ws",
+        "wsSettings": {
+          "path": "/vless-ws",
+          "acceptProxyProtocol": true
+        },
+        "sockopt": {
+          "trustedXForwardedFor": ["CF-Connecting-IP"]
+        }
+      }
+    },
+    {
+      "tag": "vmess-ws",
+      "port": 10001,
+      "listen": "127.0.0.1",
+      "protocol": "vmess",
+      "settings": {
+        "clients": []
+      },
+      "streamSettings": {
+        "network": "ws",
+        "wsSettings": {
+          "path": "/vmess-ws",
+          "acceptProxyProtocol": true
+        },
+        "sockopt": {
+          "trustedXForwardedFor": ["CF-Connecting-IP"]
+        }
+      }
+    },
+    {
+      "tag": "trojan-ws",
+      "port": 10002,
+      "listen": "127.0.0.1",
+      "protocol": "trojan",
+      "settings": {
+        "clients": []
+      },
+      "streamSettings": {
+        "network": "ws",
+        "wsSettings": {
+          "path": "/trojan-ws",
+          "acceptProxyProtocol": true
+        },
+        "sockopt": {
+          "trustedXForwardedFor": ["CF-Connecting-IP"]
+        }
+      }
+    },
+    {
+      "tag": "vless-h2",
+      "port": 10003,
+      "listen": "127.0.0.1",
+      "protocol": "vless",
+      "settings": {
+        "clients": [],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "httpupgrade",
+        "httpupgradeSettings": {
+          "path": "/vless-h2",
+          "acceptProxyProtocol": true
+        },
+        "sockopt": {
+          "trustedXForwardedFor": ["CF-Connecting-IP"]
+        }
+      }
+    },
+    {
+      "tag": "vmess-h2",
+      "port": 10004,
+      "listen": "127.0.0.1",
+      "protocol": "vmess",
+      "settings": {
+        "clients": []
+      },
+      "streamSettings": {
+        "network": "httpupgrade",
+        "httpupgradeSettings": {
+          "path": "/vmess-h2",
+          "acceptProxyProtocol": true
+        },
+        "sockopt": {
+          "trustedXForwardedFor": ["CF-Connecting-IP"]
+        }
+      }
+    },
+    {
+      "tag": "trojan-h2",
+      "port": 10005,
+      "listen": "127.0.0.1",
+      "protocol": "trojan",
+      "settings": {
+        "clients": []
+      },
+      "streamSettings": {
+        "network": "httpupgrade",
+        "httpupgradeSettings": {
+          "path": "/trojan-h2",
+          "acceptProxyProtocol": true
+        },
+        "sockopt": {
+          "trustedXForwardedFor": ["CF-Connecting-IP"]
+        }
+      }
+    },
+    {
+      "tag": "vless-dnstt",
+      "port": 53,
+      "listen": "0.0.0.0",
+      "protocol": "vless",
+      "settings": {
+        "clients": [],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "dnstt",
+        "dnsttSettings": {
+          "domain": "ns.example.com",
+          "transport": "udp"
+        }
+      }
+    },
+    {
+      "tag": "xray_h2",
+      "listen": "127.0.0.1",
+      "port": 10006,
+      "protocol": "vless",
+      "settings": {
+        "clients": [],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "splithttp",
+        "security": "none",
+        "splithttpSettings": {
+          "path": "/vless-h2",
+          "mode": "stream-one"
+        },
+        "sockopt": {
+          "acceptProxyProtocol": true,
+          "trustedXForwardedFor": ["CF-Connecting-IP"]
+        }
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "protocol": "freedom",
+      "tag": "direct"
+    },
+    {
+      "protocol": "blackhole",
+      "tag": "block"
+    },
+    {
+      "protocol": "blackhole",
+      "tag": "api"
+    }
+  ],
+  "routing": {
+    "rules": [
+      {
+        "type": "field",
+        "inboundTag": [
+          "api"
+        ],
+        "outboundTag": "api"
+      }
+    ]
+  }
+}

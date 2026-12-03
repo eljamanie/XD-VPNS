@@ -1,0 +1,18 @@
+{
+  "main": "custom/backend.cjs",
+  "output": "xd-vpns.blob",
+  "disableExperimentalSEAWarning": true,
+  "useSnapshot": false,
+  "useCodeCache": false,
+  "assets": {
+    "Inter-SemiBold.woff2": "custom/Inter-SemiBold.woff2",
+    "Inter-Regular.woff2": "custom/Inter-Regular.woff2",
+    "app.js": "custom/app.js",
+    "index.html": "custom/index.html",
+    "sweetalert2.min.js": "custom/sweetalert2.min.js",
+    "sweetalert2.min.css": "custom/sweetalert2.min.css",
+    "particles.min.js": "custom/particles.min.js",
+    "Inter-Bold.woff2": "custom/Inter-Bold.woff2",
+    "Inter-Medium.woff2": "custom/Inter-Medium.woff2"
+  }
+}
